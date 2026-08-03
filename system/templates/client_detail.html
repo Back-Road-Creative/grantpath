@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ client.client_code }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>{{ client.client_name }} <span class="pill">{{ client.client_code }}</span></h1>
+<p><a class="button" href="{{ url_for('clients.client_matches', client_id=client.id) }}">Available for you</a>
+{% if is_internal %}
+<a class="button" href="{{ url_for('clients.edit_client', client_id=client.id) }}">Edit</a>
+<a class="button" href="{{ url_for('clients.edit_profile', client_id=client.id) }}">Grantee Profile</a>
+{% if client.ein %}
+<form method="post" action="{{ url_for('clients.ein_refresh', client_id=client.id) }}" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" title="Compare the registry with the stored profile — nothing changes until you confirm">Refresh from EIN registry</button>
+</form>
+{% endif %}
+{% endif %}</p>
+{% if current_user.role in ('admin', 'consultant') and client.ein %}<p class="muted">Refresh asks before changing anything; <code>flask clients refresh-profiles</code> scans every client with an EIN at once.</p>{% endif %}
+<p class="meter">Profile completeness: <strong>{{ done }}/{{ total }}</strong>
+{% if missing %} — add {{ missing | join(', ') }} to unlock better matches{% endif %}</p>
+<table class="kv">
+  <tr><th>Primary contact</th><td>{{ client.primary_contact_name }} &lt;{{ client.primary_contact_email }}&gt;</td></tr>
+  <tr><th>Phone</th><td>{{ client.phone or '—' }}</td></tr>
+  <tr><th>Address</th><td>{{ client.address or '—' }}</td></tr>
+  <tr><th>EIN</th><td>{{ client.ein or '—' }}</td></tr>
+  <tr><th>Org type</th><td>{{ option_label(client.org_type) if client.org_type else '—' }}</td></tr>
+  <tr><th>Location</th><td>{{ client.city or '—' }}{% if client.state %}, {{ client.state }}{% endif %}</td></tr>
+  <tr><th>Focus areas</th><td>{% if client.focus_areas %}{% for f in client.focus_areas %}{{ option_label(f) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}—{% endif %}</td></tr>
+  <tr><th>Geographies served</th><td>{{ client.geographies | join(', ') if client.geographies else '—' }}</td></tr>
+  <tr><th>Capacity</th><td>{{ option_label(client.capacity_band) if client.capacity_band else '—' }}</td></tr>
+  <tr><th>Certifications</th><td>{% if client.certifications %}{% for c in client.certifications %}{{ option_label(c) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}—{% endif %}</td></tr>
+  <tr><th>Mission</th><td>{{ client.mission or '—' }}</td></tr>
+  <tr><th>Notes</th><td>{{ client.notes or '—' }}</td></tr>
+</table>
+
+<h2>Portal Users</h2>
+{% if portal_users %}
+<table>
+  <tr><th>Username</th><th>Name</th><th>Email</th><th>Active</th></tr>
+  {% for u in portal_users %}
+  <tr><td>{{ u.username }}</td><td>{{ u.display_name }}</td>
+      <td>{{ u.email }}</td><td>{{ 'yes' if u.active else 'no' }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="muted">No portal users. An Admin can add one from the Users screen.</p>{% endif %}
+{% endblock %}

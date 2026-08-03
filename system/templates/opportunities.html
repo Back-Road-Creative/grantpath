@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import amount_range with context %}
+{% block title %}Opportunities — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Opportunities</h1>
+{% if is_internal %}
+<p><a class="button" href="{{ url_for('opportunities.bulk_import') }}">Import CSV</a>
+<a class="button" href="{{ url_for('sync.sources') }}">Sources &amp; Sync</a></p>
+{% endif %}
+<form method="get" class="inline filters">
+  <input type="text" name="q" value="{{ filters.q }}" placeholder="Search title, synopsis, funder">
+  <select name="category"><option value="">Any category</option>
+    {% for key, label in spec.FOCUS_AREAS %}<option value="{{ key }}" {% if filters.category == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="org_type"><option value="">Any org type</option>
+    {% for key, label in spec.ORG_TYPES %}<option value="{{ key }}" {% if filters.org_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="geography"><option value="">Anywhere</option>
+    {% for geo in spec.GEOGRAPHIES %}<option value="{{ geo }}" {% if filters.geography == geo %}selected{% endif %}>{{ option_label(geo) }}</option>{% endfor %}</select>
+  <select name="window"><option value="">Any deadline</option>
+    {% for w in spec.DEADLINE_WINDOWS %}<option value="{{ w }}" {% if filters.window == w|string %}selected{% endif %}>Next {{ w }} days</option>{% endfor %}</select>
+  <select name="band"><option value="">Any amount</option>
+    {% for key, label, _, _ in spec.AMOUNT_BANDS %}<option value="{{ key }}" {% if filters.band == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="source_id"><option value="">Any source</option>
+    {% for s in sources %}<option value="{{ s.id }}" {% if filters.source_id == s.id|string %}selected{% endif %}>{{ s.source_name }}</option>{% endfor %}</select>
+  <select name="status"><option value="">Open (default)</option>
+    <option value="all" {% if filters.status == 'all' %}selected{% endif %}>Any status</option>
+    {% for st in spec.OPP_STATUSES %}<option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ option_label(st) }}</option>{% endfor %}</select>
+  <button type="submit">Filter</button>
+</form>
+<table>
+  <tr><th>Deadline</th><th>Title</th><th>Funder</th><th>Category</th><th>Where</th><th>Amount</th><th>Status</th></tr>
+  {% for o in opportunities %}
+  <tr>
+    <td>{{ o.close_date or '—' }}</td>
+    <td><a href="{{ url_for('opportunities.opportunity_detail', opp_id=o.id) }}">{{ o.title }}</a></td>
+    <td>{{ o.funder_name }}</td>
+    <td>{{ option_label(o.category) }}</td>
+    <td>{{ option_label(o.geography) }}</td>
+    <td>{{ amount_range(o.amount_floor, o.amount_ceiling) }}</td>
+    <td>{{ option_label(o.status) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">No opportunities match. Run a sync
+    (Sources &amp; Sync) or import a CSV pack, then filter again.</td></tr>
+  {% endfor %}
+</table>
+{% if total > opportunities|length %}<p class="muted">Showing {{ opportunities|length }} of {{ total }} matches (deadline soonest first).</p>{% endif %}
+{% endblock %}

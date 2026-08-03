@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+{% if sync_stale %}
+<p class="flash flash-error">The catalog was last synced <strong>{{ last_sync or 'never' }}</strong>
+  — over {{ stale_days }} days ago. Matches and deadlines below are only as
+  current as that.{% if is_internal %} <a href="{{ url_for('sync.sources') }}">Sync
+  now</a>, or run <code>flask --app app sync</code>.{% endif %}</p>
+{% endif %}
+
+<div class="cards">
+  {% for key, label in spec.APP_STAGES if key != 'discovered' %}
+  <div class="card"><div class="stat">{{ funnel[key] }}</div>
+    <div class="statlabel"><a href="{{ url_for('applications.list_applications', stage=key) }}">{{ label }}</a></div></div>
+  {% endfor %}
+  <div class="card"><div class="stat">{{ awards.total | money }}</div>
+    <div class="statlabel">Awarded YTD ({{ awards.n }})</div></div>
+  <div class="card"><div class="stat">{{ win_rate ~ '%' if win_rate is not none else '—' }}</div>
+    <div class="statlabel">Win rate</div></div>
+</div>
+
+<h2>Fresh matches{% if last_sync %} <span class="muted">(catalog synced {{ last_sync }})</span>{% endif %}</h2>
+<table>
+  <tr><th>Client</th><th>Open matches ≥ {{ highlight }} not yet shortlisted</th><th></th></tr>
+  {% for f in fresh %}
+  <tr><td>{{ f.client.client_name }}</td><td>{{ f.count }}</td>
+      <td><a href="{{ url_for('clients.client_matches', client_id=f.client.id) }}">Available for you →</a></td></tr>
+  {% else %}
+  <tr><td colspan="3" class="muted">No clients yet.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Deadlines — next 30 days</h2>
+<table>
+  <tr><th>Due</th><th>Client</th><th>Opportunity</th></tr>
+  {% for d in deadlines %}
+  <tr><td>{{ d.close_date }}</td><td>{{ d.client_code }}</td>
+      <td><a href="{{ url_for('applications.application_detail', app_id=d.app_id) }}">{{ d.title }}</a></td></tr>
+  {% else %}
+  <tr><td colspan="3" class="muted">Nothing due in the next 30 days.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Overdue checklist items</h2>
+<table>
+  <tr><th>Due</th><th>Client</th><th>Item</th><th>Application</th></tr>
+  {% for item in overdue %}
+  <tr><td>{{ item.due_date }}</td><td>{{ item.client_code }}</td>
+      <td>{{ item.title }}</td>
+      <td><a href="{{ url_for('applications.application_detail', app_id=item.app_id) }}">{{ item.opp_title }}</a></td></tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">Nothing overdue.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

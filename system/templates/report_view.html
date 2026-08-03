@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ report.name }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>{{ report_id }} — {{ report.name }}</h1>
+<p class="noprint"><a href="{{ url_for('reports.view', report_id=report_id, format='md') }}">Download .md</a>
+ · <a href="{{ url_for('reports.view', report_id=report_id, format='csv') }}">Download .csv</a>
+ · print this page for a clean PDF</p>
+<table>
+  <tr>{% for col in report.columns %}<th>{{ col }}</th>{% endfor %}</tr>
+  {% for row in rows %}
+  <tr>{% for cell in row %}<td>{{ cell if cell is not none else '—' }}</td>{% endfor %}</tr>
+  {% else %}
+  <tr><td colspan="{{ report.columns | length }}" class="muted">No rows.</td></tr>
+  {% endfor %}
+</table>
+<p class="muted">{{ rows | length }} row(s).</p>
+{% endblock %}

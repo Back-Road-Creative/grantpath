@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, spec_field with context %}
+{% block title %}{{ title }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if note %}<p class="muted">{{ note }}</p>{% endif %}
+<form method="post" action="{{ action }}" class="specform">
+  {{ csrf() }}
+  {% for f in form_spec.fields %}
+    {{ spec_field(f, values, errors, dynamic) }}
+  {% endfor %}
+  {% for key, msg in errors.items() if key not in form_spec.fields|map(attribute='name')|list %}
+    <div class="error">{{ key }}: {{ msg }}</div>
+  {% endfor %}
+  <button type="submit">Submit</button>
+</form>
+{% endblock %}

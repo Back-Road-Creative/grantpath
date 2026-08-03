@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, post_form with context %}
+{% block title %}Application — {{ application.opp_title }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>{{ application.opp_title }}</h1>
+<p><span class="pill">{{ spec.APP_STAGE_LABELS[application.stage] }}</span>
+  <a href="{{ url_for('clients.client_detail', client_id=application.client_id_) }}">{{ application.client_name }}</a>
+  · <a href="{{ url_for('opportunities.opportunity_detail', opp_id=application.opportunity_id) }}">opportunity</a>
+  {% if application.fit_score is not none %} · fit {{ application.fit_score }} at shortlist{% endif %}</p>
+
+<table class="kv">
+  <tr><th>Deadline</th><td>{{ application.close_date or '—' }}</td></tr>
+  <tr><th>Funder</th><td>{{ application.funder_name }}</td></tr>
+  <tr><th>Submitted</th><td>{{ application.submit_date or '—' }}</td></tr>
+  {% if application.award_amount %}<tr><th>Award</th><td>{{ application.award_amount | money }} on {{ application.award_date }}</td></tr>{% endif %}
+  {% if application.decline_reason %}<tr><th>Declined</th><td>{{ application.declined_date }} — {{ application.decline_reason }}</td></tr>{% endif %}
+</table>
+
+{% if opp_alert %}
+<p class="flash flash-error"><strong>This opportunity is no longer open</strong> — {{ opp_alert }}.
+  Nothing was changed for you: the stage, the checklist and the dates are as you left them. Decline
+  or close this application yourself if it is dead.</p>
+{% endif %}
+{% if stale_due %}
+<p class="flash flash-error"><strong>The deadline moved</strong> — {{ stale_due | length }} checklist
+  due date(s) below are later than the current deadline ({{ application.close_date or '—' }}) allows.
+  They were left as they are, not rewritten — re-check them.</p>
+{% endif %}
+
+{% if is_internal %}
+<h2>Advance</h2>
+{% for t in transitions %}
+  {% if t.failures %}
+    <p class="muted">→ {{ t.label }} blocked: {{ t.failures | join(' ') }}</p>
+  {% elif t.target == 'awarded' %}
+    <form method="post" action="{{ url_for('applications.advance', app_id=application.id) }}" class="inline">
+      {{ csrf() }}
+      <input type="hidden" name="target" value="awarded">
+      <label>Amount <input type="number" step="any" name="award_amount"></label>
+      <label>Date <input type="date" name="award_date"></label>
+      <button type="submit">Record Award → Awarded</button>
+    </form>
+  {% elif t.target == 'declined' %}
+    <form method="post" action="{{ url_for('applications.advance', app_id=application.id) }}" class="inline">
+      {{ csrf() }}
+      <input type="hidden" name="target" value="declined">
+      <label>Reason <input type="text" name="decline_reason" placeholder="optional"></label>
+      <button type="submit">→ Declined</button>
+    </form>
+  {% else %}
+    {{ post_form(url_for('applications.advance', app_id=application.id),
+                 '→ ' ~ t.label, hidden={'target': t.target}) }}
+  {% endif %}
+{% endfor %}
+{% endif %}
+
+<h2>Checklist</h2>
+<table>
+  <tr><th>Item</th><th>Kind</th><th>Due</th><th>Required</th><th>Status</th>{% if is_internal %}<th></th>{% endif %}</tr>
+  {% for item in checklist %}
+  <tr>
+    <td>{{ item.title }}</td><td>{{ item.kind }}</td>
+    <td>{{ item.due_date or '—' }}
+      {%- if item.id in stale_due %} <span class="pill pill-red">past the deadline</span>{% endif %}</td>
+    <td>{{ 'yes' if item.required else 'no' }}</td>
+    <td><span class="pill">{{ item.status }}</span></td>
+    {% if is_internal %}
+    <td>
+      {% for status in spec.CHECKLIST_STATUSES if status != item.status %}
+      {{ post_form(url_for('applications.checklist_status', app_id=application.id, item_id=item.id),
+                   status, button_class='linklike', hidden={'status': status}) }}
+      {% endfor %}
+    </td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Documents</h2>
+{% if documents %}
+<table>
+  <tr><th>Type</th><th>Title</th><th>Draft?</th><th>Updated</th></tr>
+  {% for d in documents %}
+  <tr><td>{{ option_label(d.doc_type) }}</td>
+      <td><a href="{{ url_for('documents.view_document', app_id=application.id, doc_id=d.id) }}">{{ d.title }}</a></td>
+      <td>{% if d.is_draft %}<strong>DRAFT — review before export</strong>{% else %}no{% endif %}</td>
+      <td>{{ d.updated_at }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="muted">No documents generated yet — they fill themselves
+from the profile and the opportunity.</p>{% endif %}
+{% if is_internal %}
+<form method="post" action="{{ url_for('documents.generate', app_id=application.id) }}" class="inline">
+  {{ csrf() }}
+  <select name="doc_type">
+    {% for key, label in spec.GEN_DOC_TYPES %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+  </select>
+  <button type="submit">Generate</button>
+</form>
+{{ post_form(url_for('documents.generate_packet', app_id=application.id), 'Generate full packet') }}
+{% endif %}
+
+{% if is_internal %}
+<h2>Notes</h2>
+<form method="post" action="{{ url_for('applications.notes', app_id=application.id) }}" class="specform">
+  {{ csrf() }}
+  <textarea name="notes" rows="3">{{ application.notes or '' }}</textarea>
+  <button type="submit">Save Notes</button>
+</form>
+{% endif %}
+
+<h2>Activity</h2>
+<table>
+  {% for e in feed %}
+  <tr><td>{{ e.created_at }}</td><td>{{ e.actor_name or 'system' }}</td><td>{{ e.summary }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

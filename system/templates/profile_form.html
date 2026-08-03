@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, spec_field with context %}
+{% block title %}Profile — {{ client.client_code }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Grantee Profile — {{ client.client_name }}</h1>
+
+<form method="post" action="{{ url_for('clients.ein_prefill', client_id=client.id) }}" class="inline">
+  {{ csrf() }}
+  <label>Prefill from EIN (online): <input type="text" name="ein" value="{{ values.ein or '' }}" placeholder="12-3456789"></label>
+  <button type="submit">Prefill</button>
+</form>
+<p class="muted">Prefill fills identity, location, revenue, and a focus-area
+seed from the nonprofit registry; nothing is saved until you submit below.</p>
+
+<form method="post" action="{{ url_for('clients.edit_profile', client_id=client.id) }}" class="specform">
+  {{ csrf() }}
+  {% for f in fields %}
+    {{ spec_field(f, values, errors) }}
+  {% endfor %}
+
+  <div class="field"><label>Focus areas</label>
+    <div class="checkgrid">
+    {% for key, label in spec.FOCUS_AREAS %}
+      <label class="check"><input type="checkbox" name="focus_areas" value="{{ key }}" {% if key in picked.focus_areas %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    </div></div>
+
+  <div class="field"><label>Geographies served</label>
+    <div class="checkgrid">
+      <label class="check"><input type="checkbox" name="geographies" value="US" {% if 'US' in picked.geographies %}checked{% endif %}> National (US)</label>
+    {% for st in spec.US_STATES %}
+      <label class="check"><input type="checkbox" name="geographies" value="{{ st }}" {% if st in picked.geographies %}checked{% endif %}> {{ st }}</label>
+    {% endfor %}
+    </div></div>
+
+  <div class="field"><label>Certifications &amp; registrations</label>
+    <div class="checkgrid">
+    {% for key, label in spec.CERTIFICATIONS %}
+      <label class="check"><input type="checkbox" name="certifications" value="{{ key }}" {% if key in picked.certifications %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    </div></div>
+
+  <button type="submit">Save Profile</button>
+</form>
+{% endblock %}

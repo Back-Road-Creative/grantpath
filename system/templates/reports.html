@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Reports — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<table>
+  <tr><th>Report</th><th></th></tr>
+  {% for rid, r in reports.items() %}
+  <tr><td><a href="{{ url_for('reports.view', report_id=rid) }}">{{ rid }} — {{ r.name }}</a></td>
+      <td><a href="{{ url_for('reports.view', report_id=rid, format='md') }}">.md</a>
+          <a href="{{ url_for('reports.view', report_id=rid, format='csv') }}">.csv</a></td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

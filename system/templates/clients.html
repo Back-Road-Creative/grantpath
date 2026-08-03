@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Clients — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Clients</h1>
+{% if is_internal %}
+<p><a class="button" href="{{ url_for('clients.new_client') }}">New Client</a></p>
+{% endif %}
+<table>
+  <tr><th>Code</th><th>Name</th><th>Primary Contact</th></tr>
+  {% for c in clients %}
+  <tr>
+    <td><a href="{{ url_for('clients.client_detail', client_id=c.id) }}">{{ c.client_code }}</a></td>
+    <td>{{ c.client_name }}</td>
+    <td>{{ c.primary_contact_name }} &lt;{{ c.primary_contact_email }}&gt;</td>
+  </tr>
+  {% endfor %}
+</table>
+{% if clients_total > clients|length %}<p class="muted">Showing {{ clients|length }} of {{ clients_total }} clients.</p>{% endif %}
+{% endblock %}

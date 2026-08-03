@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+{% block title %}Login — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<div class="login-box">
+  <h1>{{ spec.PRODUCT_NAME }}</h1>
+  <p class="muted">Sign in to continue.</p>
+  <form method="post" action="{{ url_for('auth.login') }}">
+    {{ csrf() }}
+    <label>Username <input type="text" name="username" required autofocus></label>
+    <label>Password <input type="password" name="password" required></label>
+    <button type="submit">Log in</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, spec_field with context %}
+{% block title %}Users — {{ spec.PRODUCT_NAME }}{% endblock %}
+{#- A rejected submission comes back here rather than through a redirect, so
+    nothing the admin typed is thrown away. `edit_id` says which of the two
+    forms owns `values`/`errors`; the password box never gets a value=. -#}
+{% block content %}
+{% macro field_error(errors, name) -%}
+{% if errors.get(name) %}<div class="error">{{ errors[name] }}</div>{% endif %}
+{%- endmacro %}
+<h1>Users</h1>
+{% set new_values = {} if edit_id else values %}
+{% set new_errors = {} if edit_id else errors %}
+<table>
+  <tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Client</th><th>Active</th><th></th></tr>
+  {% for u in users %}
+  {% set v = values if edit_id == u.id else {} %}
+  {% set e = errors if edit_id == u.id else {} %}
+  <tr>
+    <td>{{ u.username }}</td><td>{{ u.display_name }}</td><td>{{ u.email }}</td>
+    <td>{{ role_label(u.role) }}</td><td>{{ u.client_name or '—' }}</td>
+    <td>{{ 'yes' if u.active else 'no' }}</td>
+    <td>
+      <details {% if edit_id == u.id %}open{% endif %}><summary>Edit</summary>
+      <form method="post" action="{{ url_for('admin.edit_user', user_id=u.id) }}">
+        {{ csrf() }}
+        <input type="text" name="username" value="{{ v.get('username', u.username) }}">{{ field_error(e, 'username') }}
+        <input type="text" name="display_name" value="{{ v.get('display_name', u.display_name) }}">{{ field_error(e, 'display_name') }}
+        <input type="text" name="email" value="{{ v.get('email', u.email) }}">{{ field_error(e, 'email') }}
+        {% set sel_role = v.get('role', u.role) %}
+        <select name="role">{% for key, label in spec.ROLES %}<option value="{{ key }}" {% if sel_role == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{{ field_error(e, 'role') }}
+        {% set sel_client = v.get('client_id', u.client_id) %}
+        <select name="client_id"><option value="">— no client —</option>
+          {% for c in clients %}<option value="{{ c.id }}" {% if sel_client == c.id %}selected{% endif %}>{{ c.client_name }}</option>{% endfor %}</select>{{ field_error(e, 'client_id') }}
+        <input type="password" name="password" placeholder="New password (blank = keep)">{{ field_error(e, 'password') }}
+        <label class="check"><input type="checkbox" name="active" {% if v.get('active', u.active) %}checked{% endif %}> Active</label>{{ field_error(e, 'active') }}
+        <button type="submit">Save</button>
+      </form>
+      </details>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% if users_total > users|length %}<p class="muted">Showing {{ users|length }} of {{ users_total }} users.</p>{% endif %}
+
+<h2>New User</h2>
+<form method="post" action="{{ url_for('admin.new_user') }}" class="specform">
+  {{ csrf() }}
+  {% for f in fields %}{{ spec_field(f, new_values, new_errors) }}{% endfor %}
+  <div class="field {% if new_errors.get('role') %}has-error{% endif %}"><label>Role</label>
+    <select name="role">{% for key, label in spec.ROLES %}<option value="{{ key }}" {% if new_values.get('role') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{{ field_error(new_errors, 'role') }}</div>
+  <div class="field {% if new_errors.get('client_id') %}has-error{% endif %}"><label>Client (Client-Grantee role only)</label>
+    <select name="client_id"><option value="">— no client —</option>
+      {% for c in clients %}<option value="{{ c.id }}" {% if new_values.get('client_id') == c.id %}selected{% endif %}>{{ c.client_name }}</option>{% endfor %}</select>{{ field_error(new_errors, 'client_id') }}</div>
+  <div class="field {% if new_errors.get('password') %}has-error{% endif %}"><label>Password (min 8 chars)</label>
+    <input type="password" name="password">{{ field_error(new_errors, 'password') }}</div>
+  <button type="submit">Create User</button>
+</form>
+{% endblock %}

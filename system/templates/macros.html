@@ -1,0 +1,67 @@
+{#- Shared markup macros: one definition per fragment that was hand-copied
+    across templates. Import these `with context` — csrf_token() and
+    option_label() come from the app context processor, and `money` is a
+    Jinja filter registered in create_app.
+
+    Rendered markup matches the originals attribute-for-attribute (the test
+    suite scrapes it, e.g. conftest.get_csrf); only insignificant whitespace
+    between tags shifts. -#}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+
+{#- A whole state-changing form whose body is just the csrf token, optional
+    hidden fields, and one submit button. -#}
+{% macro post_form(action, label, form_class='inline', button_class=None, hidden={}) -%}
+<form method="post" action="{{ action }}" class="{{ form_class }}">
+  {{ csrf() }}
+  {%- for name, value in hidden.items() %}
+  <input type="hidden" name="{{ name }}" value="{{ value }}">
+  {%- endfor %}
+  <button type="submit"{% if button_class %} class="{{ button_class }}"{% endif %}>{{ label }}</button>
+</form>
+{%- endmacro %}
+
+
+{#- Posted award range. A one-sided range shows the known bound on both ends,
+    which is what the hand-written arithmetic did. -#}
+{% macro amount_range(floor, ceiling, sep='–', empty='—') -%}
+{% if floor or ceiling %}{{ (floor or 0) | money }}{{ sep }}{{ (ceiling or floor or 0) | money }}{% else %}{{ empty }}{% endif %}
+{%- endmacro %}
+
+
+{#- One spec-driven field: label, control chosen by f.type, help, error. -#}
+{% macro spec_field(f, values, errors, dynamic={}) -%}
+<div class="field {% if errors.get(f.name) %}has-error{% endif %}">
+  <label for="{{ f.name }}">{{ f.label }}{% if f.required %} <span class="req">*</span>{% endif %}</label>
+  {% set val = values.get(f.name, '') %}
+  {% if f.type == 'date' %}
+    <input type="date" id="{{ f.name }}" name="{{ f.name }}" value="{{ val if val is not none else '' }}">
+  {% elif f.type == 'number' %}
+    <input type="number" step="any" id="{{ f.name }}" name="{{ f.name }}" value="{{ val if val is not none else '' }}">
+  {% elif f.type == 'textarea' %}
+    <textarea id="{{ f.name }}" name="{{ f.name }}" rows="4">{{ val if val is not none else '' }}</textarea>
+  {% elif f.type == 'checkbox' %}
+    <input type="checkbox" id="{{ f.name }}" name="{{ f.name }}" {% if val %}checked{% endif %}>
+  {% elif f.type == 'select' %}
+    <select id="{{ f.name }}" name="{{ f.name }}">
+      <option value="">— select —</option>
+      {% if f.options is string %}
+        {% for opt_val, opt_label in dynamic.get(f.name, []) %}
+          <option value="{{ opt_val }}" {% if val|string == opt_val %}selected{% endif %}>{{ opt_label }}</option>
+        {% endfor %}
+      {% else %}
+        {% for opt in f.options %}
+          <option value="{{ opt }}" {% if val == opt %}selected{% endif %}>{{ option_label(opt) }}</option>
+        {% endfor %}
+      {% endif %}
+    </select>
+  {% else %}
+    <input type="text" id="{{ f.name }}" name="{{ f.name }}" value="{{ val if val is not none else '' }}">
+  {% endif %}
+  {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}
+  {% if errors.get(f.name) %}<div class="error">{{ errors[f.name] }}</div>{% endif %}
+</div>
+{%- endmacro %}

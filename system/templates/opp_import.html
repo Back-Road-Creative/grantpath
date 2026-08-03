@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf with context %}
+{% block title %}Opportunity CSV Import — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Opportunity CSV Import</h1>
+<p>State portals and foundation lists land here: header row = the columns
+below; every row passes the same validation as the catalog spec. Dry-run
+first; commit lands the whole file in one transaction, only when every row is
+valid. Re-importing a pack updates records in place.</p>
+<p class="muted"><code>{{ columns | join(", ") }}</code></p>
+<form method="post" enctype="multipart/form-data">
+  {{ csrf() }}
+  <select name="source_id">
+    <option value="">— choose CSV source —</option>
+    {% for s in sources %}<option value="{{ s.id }}">{{ s.source_name }}</option>{% endfor %}
+  </select>
+  or new source: <input type="text" name="new_source_name" placeholder="e.g. Ohio DNR pack">
+  <input type="file" name="csv_file" accept=".csv">
+  <label><input type="checkbox" name="commit"> Commit (unchecked = dry run)</label>
+  <button type="submit">Import</button>
+</form>
+{% if stashed %}
+<form method="post">
+  {{ csrf() }}
+  <input type="hidden" name="commit_stash" value="1">
+  <button type="submit">Commit this dry run</button>
+</form>
+<p class="muted">The rows you just validated are held for one hour; committing
+re-checks them and lands the whole file in one transaction — no second upload.</p>
+{% endif %}
+{% if report %}
+<table>
+  <tr><th>Line</th><th>Record ID</th><th>Result</th></tr>
+  {% for r in report %}
+  <tr><td>{{ r.line }}</td><td>{{ r.key }}</td>
+    <td>{% if r.errors %}{% for field, msg in r.errors.items() %}{{ field }}: {{ msg }}<br>{% endfor %}{% elif r.outcome %}{{ r.outcome }}{% else %}valid{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

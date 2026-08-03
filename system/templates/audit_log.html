@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Audit Log</h1>
+<form method="get" class="inline filters">
+  <select name="action">
+    <option value="">All actions</option>
+    {% for a in spec.AUDIT_ACTIONS %}
+    <option value="{{ a }}" {% if action_filter == a %}selected{% endif %}>{{ a }}</option>
+    {% endfor %}
+  </select>
+  <select name="entity_type">
+    <option value="">All entities</option>
+    {% for e in entity_types %}<option value="{{ e }}" {% if entity_filter == e %}selected{% endif %}>{{ e }}</option>{% endfor %}
+  </select>
+  <select name="actor_id">
+    <option value="">All actors</option>
+    {% for a in actors %}<option value="{{ a.id }}" {% if actor_filter == a.id|string %}selected{% endif %}>{{ a.display_name }}</option>{% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+<table>
+  <tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Summary</th></tr>
+  {% for e in entries %}
+  <tr><td>{{ e.created_at }}</td><td>{{ e.actor_name or 'system' }}</td>
+      <td>{{ e.action }}</td><td>{{ e.entity_type }}{% if e.entity_id %} #{{ e.entity_id }}{% endif %}</td>
+      <td>{{ e.summary }}</td></tr>
+  {% endfor %}
+</table>
+<p class="muted">Page {{ page }} — showing {{ entries|length }} of {{ total }} entries matching the filter, newest first. The log is append-only.
+  {% if page > 1 %}<a href="{{ url_for('admin.audit_log', action=action_filter, entity_type=entity_filter, actor_id=actor_filter, page=page - 1) }}">Newer</a>{% endif %}
+  {% if last < total %}<a href="{{ url_for('admin.audit_log', action=action_filter, entity_type=entity_filter, actor_id=actor_filter, page=page + 1) }}">Older</a>{% endif %}
+  <a href="{{ url_for('admin.audit_log', action=action_filter, entity_type=entity_filter, actor_id=actor_filter, format='csv') }}">Export CSV (full filtered log)</a></p>
+{% endblock %}

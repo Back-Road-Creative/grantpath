@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import post_form with context %}
+{% block title %}Sources & Sync — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% set running = runs | selectattr('status', 'equalto', 'running') | list %}
+{% block head %}
+{% if running %}
+{#- Poll while a sweep is in flight; a meta refresh needs no JavaScript. It is
+    <head>-only markup, so it rides a block override rather than <body>. -#}
+<meta http-equiv="refresh" content="5">
+{% endif %}
+{% endblock %}
+{% block content %}
+<h1>Sources &amp; Sync</h1>
+<p class="muted">The catalog is offline between syncs. Syncing is the app's
+only online action — run it from here (or <code>flask sync</code>) when
+you're connected. A sync runs in the background: the button starts it, this
+page reports on it.</p>
+<p>{{ post_form(url_for('sync.quick_sync'), 'Quick sync') }}
+<span class="muted">Sweeps only what was posted since the last successful
+sync — never closes anything, and sweeps fully if the gap is too wide.</span></p>
+{% if running %}
+<p class="flash flash-ok">A sync is running (started {{ running[0].started_at }}).
+This page refreshes every 5 seconds; the result appears under Recent runs.</p>
+{% endif %}
+<table>
+  <tr><th>Source</th><th>Kind</th><th>Opportunities</th><th>Last sync</th><th></th></tr>
+  {% for s in sources %}
+  <tr>
+    <td>{{ s.source_name }}</td>
+    <td>{{ option_label(s.kind) }}</td>
+    <td>{{ counts.get(s.id, 0) }}</td>
+    <td>{{ s.last_sync_at or 'never' }}</td>
+    <td>{% if s.kind == 'api' %}
+      {{ post_form(url_for('sync.run_sync', source_id=s.id), 'Sync now') }}
+      {% else %}<a href="{{ url_for('opportunities.bulk_import') }}">Import CSV</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Recent runs</h2>
+<table>
+  <tr><th>When</th><th>Source</th><th>Status</th><th>Added</th><th>Updated</th><th>Closed</th><th>Quarantined</th><th>Note</th></tr>
+  {% for r in runs %}
+  <tr><td>{{ r.started_at }}</td><td>{{ r.source_name }}</td>
+      <td>{{ option_label(r.status) }}</td><td>{{ r.added }}</td><td>{{ r.updated }}</td>
+      <td>{{ r.closed }}</td><td>{{ r.quarantined }}</td><td>{{ r.message or '—' }}</td></tr>
+  {% endfor %}
+</table>
+<p class="muted">{{ attribution }}</p>
+{% endblock %}

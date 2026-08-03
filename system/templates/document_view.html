@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import post_form with context %}
+{% block title %}{{ doc.title }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<p class="noprint"><a href="{{ url_for('applications.application_detail', app_id=app_id) }}">← back to application</a>
+ · <a href="{{ url_for('documents.download_document', app_id=app_id, doc_id=doc.id) }}">Download .md</a>
+ · print this page for a clean PDF
+{% if current_user.role in ('admin', 'consultant') %}
+ · <form method="post" action="{{ url_for('documents.generate_packet', app_id=app_id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="linklike">Generate full packet</button></form>
+{% endif %}</p>
+{% if stale %}
+<div class="flash flash-error noprint"><strong>Out of date</strong> — the
+grantee profile or the opportunity has changed since this was generated, so
+this text no longer matches the data. Regenerating writes a new version and
+leaves this one on the record.
+{% if current_user.role in ('admin', 'consultant') %}
+<form method="post" action="{{ url_for('documents.generate', app_id=app_id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="doc_type" value="{{ doc.doc_type }}"><button type="submit">Regenerate</button></form>
+{% endif %}
+</div>
+{% endif %}
+{% if doc.is_draft %}
+<div class="flash flash-error noprint"><strong>DRAFT</strong> — this text was
+machine-assisted and has not been reviewed. Review it, then mark it reviewed;
+exports before review carry the DRAFT banner.
+{% if is_internal %}
+{{ post_form(url_for('documents.mark_reviewed', app_id=app_id, doc_id=doc.id), 'Mark reviewed') }}
+{% endif %}
+</div>
+{% endif %}
+{% if is_internal %}
+{% if assist_request and assist_request.status in ('pending', 'running') %}
+<p class="noprint"><strong>AI draft queued</strong> — the next <code>flask assist
+--pending</code> run writes it, as a separate DRAFT document behind the review
+banner. This text is untouched either way.</p>
+{% elif assist_request and assist_request.status == 'failed' %}
+<div class="flash flash-error noprint"><strong>AI draft failed</strong> —
+{{ assist_request.error }}. Nothing was written; ask again once the local <code>claude</code> CLI works.</div>
+{% endif %}
+{% if assist_on %}
+<p class="noprint">{{ post_form(url_for('documents.request_assist', app_id=app_id, doc_id=doc.id), 'Request an AI draft') }}
+Optional: queues a machine-written draft of this type for review.</p>
+{% endif %}
+{% endif %}
+<article class="docbody">
+{{ body_html | safe }}
+</article>
+{% endblock %}

@@ -1,0 +1,66 @@
+/* GrantBridge System — single stylesheet, no build step. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+       color: #1c2733; background: #f5f6f8; }
+header { display: flex; align-items: center; gap: 1.5rem; padding: 0.6rem 1.2rem;
+         background: #12314e; color: #fff; flex-wrap: wrap; }
+header .brand a { color: #fff; font-weight: 700; font-size: 1.1rem;
+                  text-decoration: none; }
+header nav { display: flex; gap: 1rem; flex: 1; }
+header nav a { color: #cfe0f1; text-decoration: none; }
+header nav a:hover { color: #fff; }
+.whoami { color: #cfe0f1; display: flex; align-items: center; gap: 0.5rem; }
+main { max-width: 1100px; margin: 1.2rem auto; padding: 0 1.2rem; }
+h1 { font-size: 1.4rem; } h2 { font-size: 1.15rem; margin-top: 1.6rem; }
+h3 { font-size: 1rem; margin-top: 1.2rem; }
+table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1rem;
+        background: #fff; }
+th, td { border: 1px solid #d8dee6; padding: 0.35rem 0.55rem; text-align: left;
+         vertical-align: top; }
+th { background: #e9eef4; }
+td.num { text-align: right; }
+table.kv th { width: 220px; }
+tr.overdue td { background: #fdeaea; }
+a { color: #14538c; }
+.pill { display: inline-block; padding: 0 0.5rem; border-radius: 999px;
+        background: #dce7f2; color: #12314e; font-size: 0.8rem; }
+.pill-red { background: #e05252; color: #fff; }
+.muted { color: #68727e; }
+.flash { padding: 0.5rem 0.8rem; border-radius: 4px; margin-bottom: 0.8rem; }
+.flash-ok { background: #e2f3e5; border: 1px solid #9fd3aa; }
+.flash-error { background: #fdeaea; border: 1px solid #e8a3a3; }
+.button { display: inline-block; background: #14538c; color: #fff; padding:
+          0.3rem 0.8rem; border-radius: 4px; text-decoration: none; }
+button { background: #14538c; color: #fff; border: 0; padding: 0.35rem 0.9rem;
+         border-radius: 4px; cursor: pointer; }
+button.linklike { background: none; color: #cfe0f1; padding: 0;
+                  text-decoration: underline; }
+form.inline { display: inline-flex; gap: 0.4rem; align-items: center; }
+form.filters { margin-bottom: 0.6rem; }
+input, select, textarea { font: inherit; padding: 0.3rem 0.45rem;
+  border: 1px solid #b8c2cd; border-radius: 4px; background: #fff; }
+textarea { width: 100%; }
+.specform { max-width: 640px; background: #fff; padding: 1rem 1.2rem;
+            border: 1px solid #d8dee6; border-radius: 6px; }
+.specform .field { margin-bottom: 0.8rem; }
+.specform label { display: block; font-weight: 600; margin-bottom: 0.2rem; }
+.specform input, .specform select { width: 100%; }
+label.check { font-weight: 400; display: block; }
+.req { color: #c33; }
+.help { color: #68727e; font-size: 0.85rem; }
+.error { color: #b3261e; font-size: 0.9rem; }
+.error-list li { color: #b3261e; }
+.has-error input, .has-error select, .has-error textarea { border-color: #b3261e; }
+.login-box { max-width: 380px; margin: 4rem auto; background: #fff;
+             padding: 1.5rem; border: 1px solid #d8dee6; border-radius: 8px; }
+.login-box label { display: block; margin-bottom: 0.8rem; font-weight: 600; }
+.login-box input { width: 100%; }
+.tabs { margin: 0.6rem 0 1rem; }
+.actions { margin: 0.6rem 0; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.feed-item { background: #fff; border: 1px solid #d8dee6; border-radius: 4px;
+             padding: 0.4rem 0.7rem; margin-bottom: 0.4rem; }
+.feed-item.feed-audit { background: #f2f5f8; font-size: 0.9rem; }
+details { margin: 0.4rem 0; }
+details form { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+footer.colophon { max-width: 1100px; margin: 2rem auto 1rem; padding: 0.6rem 1.2rem;
+                  color: #8a94a0; font-size: 0.85rem; text-align: center; }

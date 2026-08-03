@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+system/instance/
+system/dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# `flask reports export-all` output is grantee data. The command writes its own
+# .gitignore into whatever directory it is given, so an export is covered
+# wherever it lands; these two cover the paths the README suggests.
+export/
+system/export/

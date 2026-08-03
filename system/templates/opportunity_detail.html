@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import amount_range with context %}
+{% block title %}{{ opp.title }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>{{ opp.title }}</h1>
+<p><span class="pill">{{ option_label(opp.status) }}</span>
+   {% if opp.opp_number %}<span class="pill">{{ opp.opp_number }}</span>{% endif %}</p>
+<table class="kv">
+  <tr><th>Funder</th><td>{{ opp.funder_name }}</td></tr>
+  <tr><th>Category</th><td>{{ option_label(opp.category) }}</td></tr>
+  <tr><th>Geography</th><td>{{ option_label(opp.geography) }}</td></tr>
+  <tr><th>Opens</th><td>{{ opp.open_date or '—' }}</td></tr>
+  <tr><th>Deadline</th><td>{{ opp.close_date or '—' }}</td></tr>
+  <tr><th>Amount</th><td>{{ amount_range(opp.amount_floor, opp.amount_ceiling, sep=' – ', empty='Not stated') }}</td></tr>
+  <tr><th>Eligible org types</th>
+      <td>{% if org_types %}{% for t in org_types %}{{ option_label(t) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}Not stated — check the source listing{% endif %}</td></tr>
+  <tr><th>Source</th><td>{{ opp.source_name }}{% if opp.raw_url %} — <a href="{{ opp.raw_url }}" rel="noopener noreferrer">source listing</a>{% endif %}</td></tr>
+  <tr><th>Last seen</th><td>{{ opp.last_seen }}</td></tr>
+</table>
+<h2>Synopsis</h2>
+<p>{{ opp.synopsis or '—' }}</p>
+{% if attribution %}<p class="muted">{{ attribution }}</p>{% endif %}
+{% endblock %}

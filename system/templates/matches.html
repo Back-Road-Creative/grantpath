@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros.html" import amount_range, post_form with context %}
+{% block title %}Available for {{ client.client_code }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Available for {{ client.client_name }}</h1>
+{#- A shortlist lands back here, filters intact, rather than on the detail
+    screen: the operator keeps their place in the ranked list and the new
+    application is one click away. -#}
+{% set shortlisted_id = request.args.get('shortlisted') | int %}
+{% if shortlisted_id %}
+<p class="flash flash-ok">Shortlisted — checklist generated.
+  <a href="{{ url_for('applications.application_detail', app_id=shortlisted_id) }}">Open application #{{ shortlisted_id }}</a></p>
+{% endif %}
+{% if missing %}
+<p class="meter">Profile {{ done }}/{{ total }} — add {{ missing | join(', ') }} to unlock better matches.
+  {% if is_internal %}<a href="{{ url_for('clients.edit_profile', client_id=client.id) }}">Complete profile</a>{% endif %}</p>
+{% endif %}
+<form method="get" class="inline filters">
+  <label>Minimum score
+    <input type="number" name="min_score" value="{{ min_score }}" min="0" max="100" step="5"></label>
+  <button type="submit">Filter</button>
+</form>
+<table>
+  <tr><th>Fit</th><th>Deadline</th><th>Opportunity</th><th>Funder</th><th>Amount</th><th>Why</th>{% if is_internal %}<th></th>{% endif %}</tr>
+  {% for m in matches %}
+  <tr>
+    <td><strong>{{ m.score }}</strong></td>
+    <td>{{ m.opp.close_date or '—' }}</td>
+    <td><a href="{{ url_for('opportunities.opportunity_detail', opp_id=m.opp.id) }}">{{ m.opp.title }}</a></td>
+    <td>{{ m.opp.funder_name }}</td>
+    <td>{{ amount_range(m.opp.amount_floor, m.opp.amount_ceiling) }}</td>
+    <td class="muted">{{ m.reasons | join('; ') }}</td>
+    {% if is_internal %}
+    <td>{{ post_form(url_for('applications.shortlist', client_id=client.id, opp_id=m.opp.id, min_score=min_score or None), 'Shortlist') }}</td>
+    {% endif %}
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No open opportunities in the catalog yet —
+    run a sync or import a CSV pack, then come back.</td></tr>
+  {% endfor %}
+</table>
+<p class="muted">Ranked by fit, then deadline. Every score is explainable —
+the Why column is the whole formula.</p>
+{% endblock %}

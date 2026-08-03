@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Registry refresh — {{ client.client_code }} — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Registry refresh — {{ client.client_name }} <span class="pill">{{ client.client_code }}</span></h1>
+<p class="muted">The nonprofit registry (EIN {{ client.ein }}) now disagrees with
+the stored profile on the fields below. Tick only what you want replaced —
+unticked fields are left exactly as they are, and nothing is written until you
+press Apply. The organization name and mission statement are never sourced from
+the registry, and a blank upstream value is never proposed.</p>
+<form method="post" action="{{ url_for('clients.apply_ein_refresh', client_id=client.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <table>
+    <tr><th>Apply</th><th>Field</th><th>Stored now</th><th>EIN registry</th></tr>
+    {% for d in drift %}
+    <tr>
+      <td><input type="checkbox" name="apply" value="{{ d.name }}" {% if d.checked %}checked{% endif %}>
+          <input type="hidden" name="new_{{ d.name }}" value="{{ d.upstream }}"></td>
+      <td>{{ d.label }}</td>
+      <td>{{ option_label(d.stored) if d.stored else '— (empty)' }}</td>
+      <td>{{ option_label(d.upstream) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><button type="submit">Apply selected</button>
+  <a class="button" href="{{ url_for('clients.client_detail', client_id=client.id) }}">Cancel — keep stored values</a></p>
+</form>
+{% endblock %}

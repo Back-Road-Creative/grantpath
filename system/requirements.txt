@@ -1,0 +1,23 @@
+# GrantPath — pinned runtime and test dependencies.
+# Pinned so a future major release of Flask (or a transitive dependency) cannot
+# silently break the one-command cold start. Bump deliberately, re-run the suite.
+Flask==3.1.3
+Werkzeug==3.1.8
+Jinja2==3.1.6
+click==8.4.2
+itsdangerous==2.2.0
+MarkupSafe==3.0.3
+blinker==1.9.0
+pytest==9.1.1
+iniconfig==2.3.0
+packaging==26.2
+pluggy==1.6.0
+# Lint + coverage gate; both are configured in pyproject.toml. ruff is what
+# makes the in-code `# noqa: S608` / `# noqa: S310` annotations enforce
+# anything; pytest-cov enforces the coverage floor. coverage is pinned too
+# because it is what actually computes the number the floor compares against.
+ruff==0.16.0
+pytest-cov==7.1.0
+coverage==7.15.2
+# Offline export bundle generator (tools/build_export.py) — no system dependency.
+Markdown==3.10.2

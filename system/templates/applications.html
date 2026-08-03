@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Applications — {{ spec.PRODUCT_NAME }}{% endblock %}
+{% block content %}
+<h1>Applications</h1>
+<div class="cards">
+  {% for key, label in spec.APP_STAGES if key != 'discovered' %}
+  <div class="card"><div class="stat">{{ funnel[key] }}</div>
+    <div class="statlabel"><a href="{{ url_for('applications.list_applications', stage=key) }}">{{ label }}</a></div></div>
+  {% endfor %}
+</div>
+{% if stage_filter %}<p class="muted">Filtered to {{ spec.APP_STAGE_LABELS[stage_filter] }} — <a href="{{ url_for('applications.list_applications') }}">clear</a>.</p>{% endif %}
+<table>
+  <tr><th>Client</th><th>Opportunity</th><th>Stage</th><th>Fit</th><th>Deadline</th><th>Needs a look</th><th>Updated</th></tr>
+  {% for a in applications %}
+  <tr>
+    <td>{{ a.client_code }}</td>
+    <td><a href="{{ url_for('applications.application_detail', app_id=a.id) }}">{{ a.opp_title }}</a></td>
+    <td><span class="pill">{{ spec.APP_STAGE_LABELS[a.stage] }}</span></td>
+    <td>{{ a.fit_score if a.fit_score is not none else '—' }}</td>
+    <td>{{ a.close_date or '—' }}</td>
+    <td>{% if a.id in shut %}<span class="pill pill-red">opportunity closed</span>{% endif %}
+        {% if a.id in stale %}<span class="pill pill-red">deadline moved</span>{% endif %}</td>
+    <td>{{ a.updated_at }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">Nothing here yet — shortlist an
+    opportunity from a client's "Available for you" list.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

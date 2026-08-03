@@ -1,0 +1,44 @@
+{% from "macros.html" import post_form with context %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ spec.PRODUCT_NAME }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<header>
+  <div class="brand"><a href="{{ url_for('dashboard.index') }}">{{ spec.PRODUCT_NAME }}</a></div>
+  {% if current_user %}
+  <nav>
+    <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
+    <a href="{{ url_for('opportunities.list_opportunities') }}">Opportunities</a>
+    <a href="{{ url_for('applications.list_applications') }}">Applications</a>
+    <a href="{{ url_for('clients.list_clients') }}">Clients</a>
+    <a href="{{ url_for('reports.index') }}">Reports</a>
+    {% if is_internal %}
+    <a href="{{ url_for('sync.sources') }}">Sources</a>
+    {% endif %}
+    {% if current_user.role == 'admin' %}
+    <a href="{{ url_for('admin.users') }}">Users</a>
+    <a href="{{ url_for('admin.audit_log') }}">Audit Log</a>
+    {% endif %}
+  </nav>
+  <div class="whoami">
+    {{ current_user.display_name }} <span class="pill">{{ role_label(current_user.role) }}</span>
+    {{ post_form(url_for('auth.logout'), 'Log out', button_class='linklike') }}
+  </div>
+  {% endif %}
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="colophon">{{ spec.PRODUCT_NAME }} — a Back Road Creative product</footer>
+</body>
+</html>

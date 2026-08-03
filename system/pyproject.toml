@@ -1,0 +1,71 @@
+# GrantPath tooling config.
+#
+# This file lives in system/, not the repo root, on purpose: the app, its venv,
+# its requirements and its whole test suite live here, and every documented
+# command (setup.sh, run.sh, pytest) is run from system/. Keeping it here also
+# leaves pytest's rootdir where it already is (system/), so the sys.path insert
+# in tests/conftest.py keeps resolving `app` exactly as it does today. The repo
+# root holds only Markdown — there is no Python there to lint.
+#
+# This is tooling config only; GrantPath is not packaged or installed, so there
+# is deliberately no [build-system] or [project] table.
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# E/W  pycodestyle  — includes E402 (imports not at the top of the file).
+# F    pyflakes     — undefined names, unused imports, dead locals.
+# S    flake8-bandit — the ruleset that makes the existing `# noqa: S608` and
+#                      `# noqa: S310` annotations actually suppress something.
+#                      Without S selected those comments enforce nothing.
+# RUF100 — flags a `# noqa` that suppresses nothing, so a stale annotation is a
+#          lint error rather than dead decoration that silently rots.
+select = ["E", "W", "F", "S", "RUF100"]
+
+[tool.ruff.lint.per-file-ignores]
+# Every pattern that matches a file contributes its codes, so the blanket
+# tests/ entry below stacks with the per-file entries after it.
+#
+# A test suite asserts; S101 is noise here.
+"tests/*.py" = ["S101"]
+# Pre-existing unused imports. Left as ignores rather than code edits so this
+# change stays config-only; a follow-up cleanup chunk should delete them and
+# drop these three lines.
+"tests/test_connector.py" = ["F401"]
+"tests/test_documents.py" = ["F401"]
+"tests/test_pipeline.py" = ["F401"]
+# Document bodies are long literal templates; wrapping them would corrupt the
+# rendered output.
+"app/documents.py" = ["E501"]
+# Pre-existing f-string SQL that predates this gate. The pattern is the same
+# interpolate-an-identifier-not-a-value one that db.py and profiles.py annotate
+# inline; a follow-up chunk should annotate or refactor these too, then remove
+# these entries. S608 stays globally selected so db.py's `# noqa: S608` is real.
+"app/blueprints/applications.py" = ["S608", "F841"]
+"app/blueprints/dashboard.py" = ["S608"]
+"app/blueprints/opportunities.py" = ["S608"]
+"app/blueprints/reports.py" = ["S608"]
+"app/catalog.py" = ["S608"]
+"app/matching.py" = ["S608"]
+# S105 false positive: the flagged lines assign validation *messages* into an
+# errors dict keyed "password", not a credential.
+"app/blueprints/admin.py" = ["S105"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["app", "tools"]
+# rerecord_fixtures.py is a developer-only network tool; the offline suite never
+# imports it, so it can never earn coverage. Omit it rather than let it drag the
+# floor down (or paper over that with per-clause `# pragma: no cover`).
+omit = ["tools/rerecord_fixtures.py"]
+
+[tool.coverage.report]
+# Measured floor. `pytest --cov` reported 85.85% (1402/1633 statements) at the
+# time this gate was added; the floor sits just under that so it fails on a
+# real regression, not on the day it landed. Raise it as coverage climbs.
+fail_under = 85
+show_missing = true

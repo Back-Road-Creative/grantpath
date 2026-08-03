@@ -1,0 +1,123 @@
+name: CI
+
+# The suite is 117+ tests and, until now, ran only when someone remembered to
+# run it. Every pull request gets the same gate the developer entry points
+# use: ruff, then pytest with the coverage floor.
+#
+# No push-to-master trigger: every merge was re-running the exact suite the
+# PR had just passed (~97 runs in 5 days as of 2026-07-26, roughly half of
+# them post-merge duplicates) on billed private-repo runner minutes. A
+# workflow_dispatch + nightly schedule below bounds post-merge drift on
+# master at 24h instead.
+on:
+  pull_request:
+    paths-ignore:
+      # Only the docs the export bundle does *not* consume. The seven root
+      # package docs (PITCH, DEMO, COMPETITORS, PLAYBOOK, MILESTONES, README,
+      # OPERATIONS) are inputs to tools/build_export.py and are asserted by
+      # tests/test_export_bundle.py, so editing one of those must still run the
+      # suite — that assertion is the only thing between a broken cross-link
+      # and a prospect opening the bundle. Ignoring "**.md" would switch it off
+      # for exactly the changes it exists to catch.
+      - "system/app/migrations/README.md"
+      - "system/tests/fixtures/README.md"
+  workflow_dispatch:
+  schedule:
+    # 07:41 UTC — off-peak; keeps master honest between PRs.
+    - cron: "41 7 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keyed by event as well as ref. A scheduled run and a workflow_dispatch on
+  # master share a ref, so the old ci-<ref> group let either cancel the other
+  # mid-run; a PR then reported a gap it had not caused.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Most nightlies re-test the exact SHA the previous nightly already passed.
+  # Scheduled runs only: a job costs a billed minute even when it does nothing,
+  # so making pull requests wait on this would cost more than it saves.
+  idle-check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      should_run: ${{ steps.decide.outputs.should_run }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          last_sha="$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?event=schedule&status=success&branch=${GITHUB_REF_NAME}&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)"
+
+          # Fail OPEN. Only a positively matched 40-hex SHA equal to this run's
+          # SHA may skip the nightly; an empty reply, an API error (gh prints
+          # the error JSON to stdout, not stderr) or a missing gh all fall
+          # through to should_run=true. A broken guard runs the nightly.
+          if printf '%s' "$last_sha" | grep -Eq '^[0-9a-f]{40}$' \
+            && [ "$last_sha" = "$GITHUB_SHA" ]; then
+            echo "master is unchanged since the last green nightly ($last_sha) — skipping"
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "last green nightly SHA: [$last_sha]; this run: [$GITHUB_SHA] — running"
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: idle-check
+    # Runs unless idle-check positively said to skip. !cancelled() keeps this
+    # job alive when idle-check is skipped (every non-schedule event) or fails
+    # outright, which is what makes the guard fail open rather than silently
+    # stopping CI.
+    if: ${{ !cancelled() && needs.idle-check.outputs.should_run != 'false' }}
+    runs-on: ubuntu-latest
+    # Observed runtime is 38-45s per job across the last 10 runs; 10 minutes
+    # leaves room for a cold pip cache and a growing suite while replacing the
+    # 360-minute default, which on billed runners is an open-ended invoice.
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # setup.sh advertises Python 3.10 or newer, so the floor is tested too,
+        # not just the version the developer machine happens to run.
+        python-version: ["3.10", "3.12"]
+        # The 3.10 floor is an install-target guarantee, not a per-PR signal;
+        # the nightly/manual run keeps it honest without doubling every PR's
+        # CI cost. PRs run 3.12 only.
+        exclude: ${{ github.event_name == 'pull_request' && fromJSON('[{"python-version":"3.10"}]') || fromJSON('[]') }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: system/requirements.txt
+
+      - name: Install pinned dependencies
+        run: python -m pip install -r system/requirements.txt
+
+      - name: Lint
+        working-directory: system
+        run: ruff check .
+
+      - name: Test with coverage floor
+        working-directory: system
+        run: pytest -q --cov
+
+      - name: Regenerate the offline export bundle
+        # The bundle is generated from the package docs; building it here means
+        # a docs change that breaks the generator fails CI instead of failing
+        # the first time someone tries to hand a prospect the package.
+        if: matrix.python-version == '3.12'
+        working-directory: system
+        run: python tools/build_export.py
