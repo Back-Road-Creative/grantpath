@@ -20,4 +20,4 @@ ruff==0.16.0
 pytest-cov==7.1.0
 coverage==7.15.2
 # Offline export bundle generator (tools/build_export.py) — no system dependency.
-Markdown==3.10.2
+Markdown==3.10.3
