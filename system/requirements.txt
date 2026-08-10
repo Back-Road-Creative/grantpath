@@ -18,6 +18,6 @@ pluggy==1.6.0
 # because it is what actually computes the number the floor compares against.
 ruff==0.16.0
 pytest-cov==7.1.0
-coverage==7.15.2
+coverage==7.15.4
 # Offline export bundle generator (tools/build_export.py) — no system dependency.
 Markdown==3.10.2
