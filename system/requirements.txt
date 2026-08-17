@@ -16,7 +16,7 @@ pluggy==1.6.0
 # makes the in-code `# noqa: S608` / `# noqa: S310` annotations enforce
 # anything; pytest-cov enforces the coverage floor. coverage is pinned too
 # because it is what actually computes the number the floor compares against.
-ruff==0.16.0
+ruff==0.16.3
 pytest-cov==7.1.0
 coverage==7.15.2
 # Offline export bundle generator (tools/build_export.py) — no system dependency.
